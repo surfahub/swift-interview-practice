@@ -1,0 +1,340 @@
+[
+  {
+    "id": "Q119",
+    "topic": "Swift",
+    "question": "A package exposes a struct for an uploaded file. Your feature needs a separate retry counter for every file. Would an extension on the package's struct be enough?",
+    "answer": "Not for additional stored state. Swift extensions can expose a calculated property or add methods, but they cannot introduce an instance's new stored property. If retry count belongs to my feature, I would define a wrapper containing the file and its counter. That makes the lifetime, ownership and copy behavior explicit.",
+    "followUp": "If the counter belongs to the same logical value, what should happen when the wrapper is copied?",
+    "sources": [
+      {
+        "label": "The Swift Programming Language: Extensions",
+        "url": "https://raw.githubusercontent.com/swiftlang/swift-book/main/TSPL.docc/LanguageGuide/Extensions.md"
+      }
+    ],
+    "originStatus": "Original documentation-based practice scenario",
+    "evidenceStatus": "Official language guide independently reviewed. Prior macOS compiler probe in Swift 6 mode rejected a stored property declared in an extension; wrapper design was not executed."
+  },
+  {
+    "id": "Q120",
+    "topic": "Swift",
+    "question": "An Equatable enum Phase has cases queued and finished. A variable of type Phase? contains .finished. What is the result of comparing it to Phase.finished, and why is no unwrap needed?",
+    "answer": "The expression evaluates to true. The nonoptional operand can be lifted to Phase?, allowing the optional equality operator to compare two present values. A nil Phase? would compare unequal to Phase.finished. This is a comparison of values, not an attempt to access the optional's contents through a forced unwrap.",
+    "followUp": "If a business-domain enum defines a case named none, how would you spell the absent optional and the present enum case explicitly?",
+    "sources": [
+      {
+        "label": "Apple: Optional equality",
+        "url": "https://developer.apple.com/documentation/swift/optional/==(_:_:)-m6x"
+      }
+    ],
+    "originStatus": "Original documentation-based practice scenario",
+    "evidenceStatus": "Official Optional equality documentation independently reviewed. Prior macOS Swift Testing probe checked present-versus-case equality and absent-versus-case inequality; the newly phrased enum example was not rerun."
+  },
+  {
+    "id": "Q121",
+    "topic": "Concurrency",
+    "question": "An actor Cart has a synchronous addItem method that mutates its stored array. Why must an unrelated async caller write await cart.addItem() if addItem itself is not declared async?",
+    "answer": "The caller may need to wait until the cart's actor isolation permits the operation. That potential suspension exists at the isolation boundary; it does not make the implementation of addItem asynchronous. Calls already isolated to the same cart do not need that hop. Declaring addItem nonisolated to avoid await would prevent ordinary direct mutation of the protected array.",
+    "followUp": "How would you check a quantity limit and add an item as one actor-isolated operation without introducing an interleaving point?",
+    "sources": [
+      {
+        "label": "Swift Evolution SE-0306: Actors",
+        "url": "https://github.com/swiftlang/swift-evolution/blob/main/proposals/0306-actors.md"
+      }
+    ],
+    "originStatus": "Original documentation-based practice scenario",
+    "evidenceStatus": "SE-0306 independently reviewed. Prior macOS Swift Testing actor-counter test passed and compiler probe rejected the missing-await external call. The Cart scenario is a new illustration."
+  },
+  {
+    "id": "Q122",
+    "topic": "Concurrency",
+    "question": "A Swift 6.2-or-newer target opts into approachable concurrency. A MainActor UI calls an explicitly nonisolated async helper. Which compiler settings determine whether the helper automatically leaves that actor?",
+    "answer": "Separate isolation inference from async execution behavior. Default actor isolation can infer MainActor for declarations that lack an explicit isolation annotation. With NonisolatedNonsendingByDefault enabled, a nonisolated async function inherits the caller's isolation rather than automatically leaving it. An eligible @concurrent async function explicitly runs away from the calling actor; it does not guarantee a separate dedicated thread. Check both the module configuration and the actual declaration instead of assuming that async means background work.",
+    "followUp": "How would you communicate through a public method signature that CPU-heavy work should leave the caller's actor?",
+    "sources": [
+      {
+        "label": "Swift Evolution SE-0461: Async function isolation",
+        "url": "https://github.com/swiftlang/swift-evolution/blob/main/proposals/0461-async-function-isolation.md"
+      },
+      {
+        "label": "Swift Evolution SE-0466: Default isolation inference",
+        "url": "https://github.com/swiftlang/swift-evolution/blob/main/proposals/0466-control-default-actor-isolation.md"
+      }
+    ],
+    "originStatus": "Original documentation-based practice scenario",
+    "evidenceStatus": "Both implemented Swift Evolution proposals independently reviewed. Prior Swift 6.4 compile probe enabled MainActor default isolation and NonisolatedNonsendingByDefault; it checked declaration/call validity, not scheduling or thread execution."
+  },
+  {
+    "id": "Q123",
+    "topic": "Swift",
+    "question": "Your shared project has separate menu implementations for Mac Catalyst and native macOS. Would #if canImport(AppKit) reliably select the native macOS branch?",
+    "answer": "No. Importability is a compiler module-lookup test, not a platform identity test. Use #if targetEnvironment(macCatalyst) for the Catalyst branch and #elseif os(macOS) for native macOS. The prior SDK 27 probe located AppKit for both of those targets; an importable module still does not establish that a particular API exists or is callable. Use an availability check for APIs introduced after the deployment target.",
+    "followUp": "How would you guard a feature that exists on your chosen platform only starting with its newest OS release?",
+    "sources": [
+      {
+        "label": "The Swift Programming Language: Statements and conditional compilation",
+        "url": "https://raw.githubusercontent.com/swiftlang/swift-book/main/TSPL.docc/ReferenceManual/Statements.md"
+      },
+      {
+        "label": "Apple: Running code on a specific platform or OS version",
+        "url": "https://developer.apple.com/documentation/xcode/running-code-on-a-specific-version"
+      }
+    ],
+    "originStatus": "Original documentation-based practice scenario",
+    "evidenceStatus": "Official Swift and Apple documentation independently reviewed. Prior SDK 27 compile probes covered macOS, iOS, Catalyst and watchOS; Catalyst used iOSSupport search paths. Module discovery was tested, not runtime API access."
+  },
+  {
+    "id": "Q124",
+    "topic": "iOS",
+    "question": "A reminder is created Friday at 8 a.m. for Monday at 8 a.m., and a daylight-saving transition happens on Sunday. Is adding exactly 72 hours always correct?",
+    "answer": "No. For a wall-clock commitment, three calendar dates later is the requirement, not a fixed number of seconds. Use Calendar configured for the intended time zone. A spring-forward transition can make the elapsed duration 71 hours and a fall-back transition can make it 73. If the chosen local time is absent or occurs twice, define the matching policy rather than relying on an implicit choice.",
+    "followUp": "Should a reminder created in Austin keep Austin's local time or follow the device's time zone when its owner travels? How would you represent that decision?",
+    "sources": [
+      {
+        "label": "Apple: Calendar date arithmetic",
+        "url": "https://developer.apple.com/documentation/foundation/calendar/date(byadding:value:to:wrappingcomponents:)"
+      },
+      {
+        "label": "Apple: Calendar",
+        "url": "https://developer.apple.com/documentation/Foundation/Calendar"
+      },
+      {
+        "label": "Apple: Date.addTimeInterval",
+        "url": "https://developer.apple.com/documentation/foundation/date/addtimeinterval(_:)"
+      }
+    ],
+    "originStatus": "Original documentation-based practice scenario",
+    "evidenceStatus": "Official Foundation documentation independently reviewed. Prior macOS run checked three calendar days across a spring transition (71 elapsed hours) against a 72-hour offset; fall transition and notification delivery were not tested."
+  },
+  {
+    "id": "Q125",
+    "topic": "Testing",
+    "question": "An XCTest opens a temporary directory and then creates a file within it. It registers directory cleanup first and file cleanup second. Which block runs first, and how does this relate to the instance setup and teardown hooks?",
+    "answer": "File cleanup runs before directory cleanup because registered teardown blocks execute last-in, first-out. In the ordinary per-test lifecycle, async throwing setup runs first, then setUpWithError(), then setUp(). After the test, registered cleanup blocks run before tearDown(), tearDownWithError(), and async throwing tearDown(), in that order. Register cleanup as soon as a resource is acquired and avoid sharing fixture state across tests.",
+    "followUp": "What could go wrong if the process crashes before cleanup, and how would you design a temporary-resource strategy around that limitation?",
+    "sources": [
+      {
+        "label": "Apple: Set up and tear down state in tests",
+        "url": "https://developer.apple.com/documentation/xctest/set-up-and-tear-down-state-in-your-tests"
+      },
+      {
+        "label": "Apple: XCTest tearDown()",
+        "url": "https://developer.apple.com/documentation/xctest/xctest/teardown()"
+      }
+    ],
+    "originStatus": "Original documentation-based practice scenario",
+    "evidenceStatus": "Official XCTest lifecycle documentation independently reviewed. Prior macOS XCTest explicitly asserted the sequence of three instance setup hooks, test body, two reversed cleanup blocks, synchronous teardown hooks and async teardown entry. The temporary directory scenario was not run."
+  },
+  {
+    "id": "Q126",
+    "topic": "Testing",
+    "question": "A Swift Testing test installs a delegate callback inside confirmation { confirm in … }, launches asynchronous work and immediately exits the closure. Why might the test report a missing event despite the delegate being called later?",
+    "answer": "Confirmation is not a general-purpose waiting primitive. The library evaluates the count when the closure finishes. Set up the event handler and await the operation or another explicit completion boundary while still inside the closure. This gives the expected callback a chance to occur before the library checks the count. Use expectedCount to express the intended number of calls; avoid sleeping for an arbitrary duration.",
+    "followUp": "If two callbacks are required and the operation can complete without either one, what completion boundary and expectedCount would make the failure deterministic?",
+    "sources": [
+      {
+        "label": "Apple: confirmation and expectedCount",
+        "url": "https://developer.apple.com/documentation/testing/confirmation(_:expectedcount:isolation:sourcelocation:_:)-5mqz2"
+      },
+      {
+        "label": "Apple: Testing asynchronous code",
+        "url": "https://developer.apple.com/documentation/Testing/testing-asynchronous-code"
+      },
+      {
+        "label": "Swift Testing: Confirmation implementation",
+        "url": "https://github.com/swiftlang/swift-testing/blob/main/Sources/Testing/Issues/Confirmation.swift"
+      }
+    ],
+    "originStatus": "Original documentation-based practice scenario",
+    "evidenceStatus": "Official Swift Testing docs and implementation independently reviewed. Prior macOS test awaited an actor operation and confirmed once within the body. It did not intentionally reproduce a late-callback race."
+  },
+  {
+    "id": "Q127",
+    "topic": "Testing",
+    "question": "A profile repository test sees the expected result even when its async client is called using the wrong customer identifier, because the fake client always returns the same data. How can you make the test detect this bug safely?",
+    "answer": "Make the injected client record its received identifiers as well as return the fixture. After awaiting repository completion, inspect the recorded arguments and assert the expected identifier. For an asynchronous client protocol, an actor can own the mutable call history and return a value snapshot for assertions. If the protocol requires a synchronous method, choose a suitable synchronized spy or adjust the dependency design rather than adding an unsafe suspension workaround.",
+    "followUp": "For two independent concurrent calls, how would you assert that each expected identifier arrived exactly once without imposing an unsupported order?",
+    "sources": [
+      {
+        "label": "Apple: Sendable",
+        "url": "https://developer.apple.com/documentation/Swift/Sendable"
+      },
+      {
+        "label": "Swift Evolution SE-0306: Actors",
+        "url": "https://github.com/swiftlang/swift-evolution/blob/main/proposals/0306-actors.md"
+      }
+    ],
+    "originStatus": "Original documentation-based practice scenario",
+    "evidenceStatus": "Official actor and Sendable documentation independently reviewed. Prior macOS Swift Testing probe recorded a single argument in an actor-based spy and asserted the history after awaiting the operation; concurrent matching was not exercised."
+  },
+  {
+    "id": "Q128",
+    "topic": "SwiftUI",
+    "question": "A price-comparison screen shows several independently sized promotion tiles. How can the container discover the largest natural height without measuring the tiles itself?",
+    "answer": "Give each tile a CGFloat preference containing its natural height. Define zero as the neutral value and merge the child contributions using max. Observe the aggregate from an ancestor, and use measurements that are independent of the resulting equal-height constraint. Recompute the maximum rather than remembering only larger values: content can shrink or disappear.",
+    "followUp": "A tile disappears after a filter changes. How will you prevent its old measurement from sticking around?",
+    "sources": [
+      {
+        "label": "Apple · PreferenceKey",
+        "url": "https://developer.apple.com/documentation/swiftui/preferencekey?changes=_2"
+      },
+      {
+        "label": "Apple · PreferenceKey.reduce",
+        "url": "https://developer.apple.com/documentation/swiftui/preferencekey/reduce%28value%3Anextvalue%3A%29?changes=__3"
+      }
+    ],
+    "originStatus": "Original documentation-based practice scenario",
+    "evidenceStatus": "Reviewed against current official Apple documentation. Prior SDK probe compiled a max-reducing PreferenceKey. Layout behavior wasn't exercised. New scenario not built or executed by this reviewer."
+  },
+  {
+    "id": "Q129",
+    "topic": "SwiftData",
+    "question": "A journal app synchronizes saved entries through iCloud, but an experimental draft store must stay on the current device. What configuration prevents it from inheriting CloudKit synchronization?",
+    "answer": "Inspect the actual ModelContainer initialization. In the configuration for the draft store, explicitly set cloudKitDatabase to .none; don't rely on a default that can choose a CloudKit container from app entitlements. Keep the draft schema and store distinct from the synced one. Check all creation paths and validate in a signed deployment against two devices. Disabling automatic sync on the new configuration doesn't establish that previously synced copies have been removed.",
+    "followUp": "What would you verify in the existing synchronized store after adding the draft store?",
+    "sources": [
+      {
+        "label": "Apple · SwiftData CloudKit integration",
+        "url": "https://developer.apple.com/documentation/swiftdata/syncing-model-data-across-a-persons-devices?changes=_5"
+      },
+      {
+        "label": "Apple · ModelContainer",
+        "url": "https://developer.apple.com/documentation/swiftdata/modelcontainer"
+      }
+    ],
+    "originStatus": "Original documentation-based practice scenario",
+    "evidenceStatus": "Reviewed against current official Apple documentation. Prior SDK probe compiled ModelConfiguration(cloudKitDatabase: .none). Entitlements, persistence and sync behavior weren't tested. New scenario not built or executed by this reviewer."
+  },
+  {
+    "id": "Q130",
+    "topic": "macOS",
+    "question": "A Mac video editor sends export jobs to a local XPC service. During an export, the service exits. How would you distinguish a recoverable connection from one that is unusable?",
+    "answer": "Treat the interruption callback as a loss of communication that might be reversible by a subsequent request. Invalidation means that connection cannot carry further messages, so discard it and initialize a different connection when needed. Serialize lifecycle and pending request bookkeeping, prevent obsolete callbacks from completing a caller twice, and record operations whose outcome is uncertain. The absence of a response doesn't prove an export request wasn't accepted; replay only a safely repeatable operation or one protected by an operation identifier.",
+    "followUp": "How would you distinguish a lost response from an export that never started?",
+    "sources": [
+      {
+        "label": "Apple · NSXPCConnection interruption",
+        "url": "https://developer.apple.com/documentation/foundation/nsxpcconnection/interruptionhandler"
+      },
+      {
+        "label": "Apple · NSXPCConnection invalidation",
+        "url": "https://developer.apple.com/documentation/foundation/nsxpcconnection/invalidationhandler"
+      }
+    ],
+    "originStatus": "Original documentation-based practice scenario",
+    "evidenceStatus": "Reviewed against current official Apple documentation. Prior SDK probe compiled both handler assignments. XPC process termination, recovery and replay weren't tested. New scenario not built or executed by this reviewer."
+  },
+  {
+    "id": "Q131",
+    "topic": "macOS",
+    "question": "A cloud-backed folder exposes a placeholder for a 2 GB design package. An application asks Finder for a specific revision of that file. What should the replicated File Provider extension supply?",
+    "answer": "Handle the content request asynchronously and fetch the exact requested version if one is specified. Stream large data to disk rather than storing all bytes in RAM. Return the URL of the finished file on the same volume as the provider manager's temporary directory, with metadata corresponding to that content. Tie cancellation and progress reporting to the transfer. Report a failure if the requested revision can't be obtained rather than silently returning a different revision.",
+    "followUp": "What do you do if the user's download is cancelled halfway through?",
+    "sources": [
+      {
+        "label": "Apple · Fetch file contents",
+        "url": "https://developer.apple.com/documentation/fileprovider/nsfileproviderreplicatedextension/fetchcontents%28for%3Aversion%3Arequest%3Acompletionhandler%3A%29"
+      },
+      {
+        "label": "Apple · File Provider temporary directory",
+        "url": "https://developer.apple.com/documentation/fileprovider/nsfileprovidermanager/temporarydirectoryurl%28%29"
+      }
+    ],
+    "originStatus": "Original documentation-based practice scenario",
+    "evidenceStatus": "Reviewed against current official Apple documentation. Prior SDK probe compiled the fetchContents call. Actual hydration, disk transfer and cancellation weren't tested. New scenario not built or executed by this reviewer."
+  },
+  {
+    "id": "Q132",
+    "topic": "macOS",
+    "question": "A diagram editor subclasses NSDocument. A teammate uses autosavesInPlace to decide whether a currently executing write is an autosave. Why is that unreliable?",
+    "answer": "The class property indicates whether the document implementation supports in-place autosaving, not the type of a particular save. Inspect the NSDocument.SaveOperationType supplied with the write or save callback to choose operation-specific behavior. The capability property can also be accessed outside the UI thread, so avoid reading interface state to determine its return value. Robust save and failure handling still need separate verification.",
+    "followUp": "How would you construct a test in which an automatic save fails, yet the previously valid document is preserved?",
+    "sources": [
+      {
+        "label": "Apple · NSDocument.autosavesInPlace",
+        "url": "https://developer.apple.com/documentation/appkit/nsdocument/autosavesinplace"
+      },
+      {
+        "label": "Apple · SaveOperationType",
+        "url": "https://developer.apple.com/documentation/appkit/nsdocument/saveoperationtype"
+      }
+    ],
+    "originStatus": "Original documentation-based practice scenario",
+    "evidenceStatus": "Reviewed against current official Apple documentation. Prior SDK probe compiled a class property override. Saving, interruption and data durability weren't tested. New scenario not built or executed by this reviewer."
+  },
+  {
+    "id": "Q133",
+    "topic": "macOS",
+    "question": "An AppKit app hosts a SwiftUI inspector beside a resizable preview. Even though the split view receives drag events, the inspector won't resize below its preferred width. Where would you investigate first?",
+    "answer": "Inspect the split view's constraints and priorities, followed by the sizes derived from the hosted view's content. NSHostingView's default standard sizing behavior includes minimum, ideal and maximum sizing. Decide which of those the split view should control instead. Use fewer automatic sizing options only if you supply the constraints required to keep the pane valid. Confirm that compact and expanded content both lay out correctly.",
+    "followUp": "When would you intentionally preserve intrinsic sizing instead of forcing a pane width?",
+    "sources": [
+      {
+        "label": "Apple · NSHostingView.sizingOptions",
+        "url": "https://developer.apple.com/documentation/swiftui/nshostingview/sizingoptions"
+      }
+    ],
+    "originStatus": "Original documentation-based practice scenario",
+    "evidenceStatus": "Reviewed against current official Apple documentation. Prior SDK probe compiled an NSHostingView sizingOptions assignment. No split-view layout or resize test was performed. New scenario not built or executed by this reviewer."
+  },
+  {
+    "id": "Q134",
+    "topic": "iOS",
+    "question": "A ski-resort app needs to show an active lift-queue estimate on the Lock Screen while the app is suspended, and a Home Screen summary of today's operating hours. How would you choose the platform features?",
+    "answer": "Use a Live Activity for a bounded event such as waiting in the lift queue. ActivityKit pushes from the server can update or end that activity through APNs independently of the app's own update loop. Use a widget timeline for the daily operating-hours summary. WidgetKit schedules and budgets refreshes, so requesting a reload doesn't guarantee instantaneous display. Plan for delayed or missing updates and respect the user's ability to disable Live Activities. Show whether data is stale, and reconcile finished activities.",
+    "followUp": "What state should the UI display if the next server update is delayed?",
+    "sources": [
+      {
+        "label": "Apple · ActivityKit push updates",
+        "url": "https://developer.apple.com/documentation/ActivityKit/starting-and-updating-live-activities-with-activitykit-push-notifications"
+      },
+      {
+        "label": "Apple · Widget refresh scheduling",
+        "url": "https://developer.apple.com/documentation/widgetkit/keeping-a-widget-up-to-date/"
+      }
+    ],
+    "originStatus": "Original documentation-based practice scenario",
+    "evidenceStatus": "Reviewed against current official Apple documentation. Prior SDK probe compiled a WidgetCenter reload call and ActivityAuthorizationInfo access. No APNs or display-update behavior was tested. New scenario not built or executed by this reviewer."
+  },
+  {
+    "id": "Q135",
+    "topic": "AI",
+    "question": "A recipe editor offers optional on-device rewriting of instructions. The model is absent on one iPhone, disabled on another, and downloading on a third. How should the feature degrade?",
+    "answer": "Check SystemLanguageModel availability before making a request and handle the reported reason. For an unsupported device, omit or replace the optional AI feature; if Apple Intelligence is disabled, explain that it can be enabled in Settings; if the model isn't ready, keep editing usable and allow a later retry. Include a generic fallback for new conditions, and handle generation failures even after the initial check succeeds. Don't send private text off-device as an invisible substitute.",
+    "followUp": "How would you exercise each unavailable state without relying on a particular physical device configuration?",
+    "sources": [
+      {
+        "label": "Apple · Model availability reasons",
+        "url": "https://developer.apple.com/documentation/foundationmodels/systemlanguagemodel/availability-swift.enum/unavailablereason?changes=_6%2C_6"
+      },
+      {
+        "label": "Apple · Generating content with Foundation Models",
+        "url": "https://developer.apple.com/documentation/FoundationModels/generating-content-and-performing-tasks-with-foundation-models"
+      }
+    ],
+    "originStatus": "Original documentation-based practice scenario",
+    "evidenceStatus": "Reviewed against current official Apple documentation. Prior SDK probe compiled an availability switch. Device eligibility and real model generation weren't exercised. New scenario not built or executed by this reviewer."
+  },
+  {
+    "id": "Q136",
+    "topic": "AI",
+    "question": "In an iOS 27 or macOS 27 travel assistant, a session configured for required tool calling repeatedly looks up train times instead of generating an itinerary. What is happening, and where do you stop it?",
+    "answer": "Under GenerationOptions.ToolCallingMode.required, the model keeps using tools; completing a lookup doesn't by itself change that policy. Define completion criteria and a call budget. Once enough trustworthy data is available, use a dynamic session profile to change the policy to allowed or disallowed so the model can generate text; throw from the tool if the workflow must stop with an error. Check API availability for the intended deployment target. Session transcript error handling controls conversation state, not external mutations; a rolled-back transcript cannot reverse an external booking.",
+    "followUp": "If a reservation tool times out just after the server creates a reservation, how would you prevent another invocation from duplicating it?",
+    "sources": [
+      {
+        "label": "Apple · Tool calling guide",
+        "url": "https://developer.apple.com/documentation/foundationmodels/expanding-generation-with-tool-calling"
+      },
+      {
+        "label": "Apple · Required tool-calling mode",
+        "url": "https://developer.apple.com/documentation/foundationmodels/generationoptions/toolcallingmode-swift.struct/required"
+      },
+      {
+        "label": "Apple · WWDC26 agentic app experiences",
+        "url": "https://developer.apple.com/videos/play/wwdc2026/242/?time=401"
+      }
+    ],
+    "originStatus": "Original documentation-based practice scenario",
+    "evidenceStatus": "Reviewed against current official Apple documentation. Prior SDK probe compiled required tool mode with iOS/macOS 27 availability. No model, dynamic profile loop or external mutations were executed. New scenario not built or executed by this reviewer."
+  }
+]

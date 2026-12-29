@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <meta name="description" content="Original practice questions for Swift and Apple-platform engineering interviews.">
+  <title>Interview Practice · Swift & Apple Platforms</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to practice</a>
+<header class="masthead">
+  <div class="shell masthead-inner">
+    <a class="wordmark" href="./" aria-label="Interview Practice home"><span class="mark" aria-hidden="true">&gt;_</span><span>Interview<span class="accent">Practice</span></span></a>
+    <span class="edition">SWIFT / APPLE PLATFORMS</span>
+  </div>
+</header>
+<main id="main" class="shell">
+  <section class="hero" aria-labelledby="page-title">
+    <div>
+      <p class="eyebrow"><span class="signal"></span> THE PRACTICE ROOM</p>
+      <h1 id="page-title">Think it through.<br><span>Then explain it.</span></h1>
+      <p class="lead">Original interview-style prompts for Swift and Apple-platform engineers. Recall the answer first, then compare your reasoning with the reference.</p>
+    </div>
+    <div class="hero-panel" aria-label="Practice summary">
+      <span class="eyebrow">YOUR SESSION</span>
+      <div class="number" id="total">—</div><span class="muted">practice cards</span>
+      <div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
+      <div class="progress-label" id="progress-label">Loading cards…</div>
+      <button id="reset-progress" class="text-button" type="button">Reset local marks</button>
+    </div>
+  </section>
+  <section class="notice" aria-label="Content provenance"><strong>Original practice, not a leaked interview bank.</strong> Independently written educational material, not attributed to employers or actual hiring questions. References support concepts; evidence labels describe review status, not guarantees.</section>
+  <p id="draft-notice" class="draft" hidden>Local preview · synthetic UI fixtures only. Not a study deck.</p>
+  <section class="workspace" aria-labelledby="workspace-title">
+    <h2 id="workspace-title" class="sr-only">Study workspace</h2>
+    <aside class="sidebar" aria-label="Find practice cards">
+      <div class="side-heading"><span class="eyebrow">FILTER CARDS</span><span id="match-count" class="pill">—</span></div>
+      <label for="search">Search prompts</label>
+      <input id="search" type="search" placeholder="e.g. actors, SwiftUI" autocomplete="off">
+      <label for="topic">Topic</label>
+      <select id="topic"><option value="">All topics</option></select>
+      <label for="study-filter">Study status</label>
+      <select id="study-filter"><option value="">All cards</option><option value="unmarked">Not marked</option><option value="review">Needs review</option><option value="known">Comfortable</option></select>
+      <button id="clear-filters" class="secondary full" type="button">Clear filters</button>
+      <p class="privacy-note">Study marks stay in this browser. No account, tracking or upload.</p>
+      <div class="keyboard-hint"><span class="eyebrow">KEYBOARD · PRACTICE</span><p><kbd>←</kbd> <kbd>→</kbd> Navigate</p><p><kbd>Space</kbd> Reveal / hide answer*</p><small>*When focus is not in another control.</small></div>
+    </aside>
+    <div class="study-panel">
+      <div class="toolbar">
+        <div class="mode" aria-label="View mode"><button id="practice-mode" type="button" aria-pressed="true">Practice</button><button id="browse-mode" type="button" aria-pressed="false">Browse</button></div>
+        <span id="position" class="muted" aria-live="polite"></span>
+      </div>
+      <div id="load-status" role="status" class="empty">Loading practice cards…</div>
+      <section id="practice-panel" hidden aria-label="Flashcard practice">
+        <article class="flashcard">
+          <div class="card-meta"><span id="card-topic" class="tag"></span><span id="card-mark" class="pill"></span></div>
+          <p class="eyebrow question-label">PROMPT</p>
+          <h2 id="question" tabindex="-1"></h2>
+          <p class="recall-hint" id="recall-hint">Try explaining out loud before revealing the answer.</p>
+          <button id="reveal" class="primary" type="button" aria-expanded="false" aria-controls="answer-panel">Reveal answer <span aria-hidden="true">↘</span></button>
+          <div id="answer-panel" hidden>
+            <div class="answer-block"><p class="eyebrow">REFERENCE ANSWER</p><div id="answer" class="prose"></div></div>
+            <div class="follow-up"><p class="eyebrow">GO DEEPER</p><div id="follow-up" class="prose"></div></div>
+            <section aria-label="Sources and evidence" class="evidence">
+              <p class="eyebrow">SOURCES & EVIDENCE</p><ul id="sources"></ul>
+              <p><strong>Origin:</strong> <span id="origin"></span></p><p><strong>Evidence:</strong> <span id="evidence"></span></p>
+            </section>
+            <div class="mark-actions" aria-label="Study mark"><button id="mark-review" class="secondary" type="button" aria-pressed="false">↺ Needs review</button><button id="mark-known" class="secondary" type="button" aria-pressed="false">✓ Comfortable</button><button id="mark-clear" class="text-button" type="button">Clear mark</button></div>
+          </div>
+        </article>
+        <div class="navigation"><button id="previous" type="button" class="secondary">← Previous</button><button id="next" type="button" class="primary">Next →</button></div>
+      </section>
+      <section id="browse-panel" hidden aria-label="Browse matching prompts"><ul id="browse-list" class="browse-list"></ul></section>
+      <p id="announcement" class="sr-only" aria-live="polite"></p>
+    </div>
+  </section>
+</main>
+<footer class="shell footer"><span>INTERVIEW PRACTICE · INDEPENDENT LEARNING RESOURCE</span><span>Built for thoughtful preparation, not memorization.</span></footer>
+<noscript><p class="shell notice">JavaScript is required to load the practice cards. Enable it to use the local study interface.</p></noscript>
+</body>
+</html>
