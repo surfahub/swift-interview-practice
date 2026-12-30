@@ -336,5 +336,156 @@
     ],
     "originStatus": "Original documentation-based practice scenario",
     "evidenceStatus": "Reviewed against current official Apple documentation. Prior SDK probe compiled required tool mode with iOS/macOS 27 availability. No model, dynamic profile loop or external mutations were executed. New scenario not built or executed by this reviewer."
+  },
+  {
+    "id": "Q26",
+    "topic": "Concurrency",
+    "question": "A batch of immutable download descriptors contains a mutable reference to a shared settings object. The descriptor is a struct and each property is let. Can it safely be sent to parallel tasks?",
+    "answer": "Not automatically. A constant reference does not make the referenced object immutable. Checked Sendable conformance requires the stored values to be safe to transfer as well. I would snapshot the relevant settings into independent Sendable values, or make the mutable service actor-isolated. An unchecked conformance is a promise that synchronization is correct, not a way to add synchronization.",
+    "followUp": "How would you design a read-only settings snapshot for a generic background operation?",
+    "sources": [
+      {
+        "label": "Swift Evolution SE-0302: Sendable",
+        "url": "https://github.com/swiftlang/swift-evolution/blob/main/proposals/0302-concurrent-value-and-concurrent-closures.md"
+      }
+    ],
+    "originStatus": "Original documentation-based practice scenario",
+    "evidenceStatus": "Language proposal reviewed; this scenario has not been compiled."
+  },
+  {
+    "id": "Q31",
+    "topic": "Concurrency",
+    "question": "A library search displays results for red, then blue, then red again. The first red request returns last. Is comparing the response query with the current query enough?",
+    "answer": "No. Both red requests have equal text but different lifetimes. Give each accepted request a distinct identity, cancel the old task, and verify that the response still owns the current request before changing UI state. Make the same ownership check for failures and loading cleanup. Cancellation is cooperative, so a cancelled operation can still complete. MainActor isolation prevents simultaneous access but does not impose completion order across suspension points.",
+    "followUp": "With a controllable fake service, how would you deliver the first red success after the second one and prove the newer state survives?",
+    "sources": [
+      {
+        "label": "Swift Evolution SE-0304: Structured concurrency",
+        "url": "https://github.com/swiftlang/swift-evolution/blob/main/proposals/0304-structured-concurrency.md"
+      },
+      {
+        "label": "Swift Evolution SE-0306: Actors",
+        "url": "https://github.com/swiftlang/swift-evolution/blob/main/proposals/0306-actors.md"
+      }
+    ],
+    "originStatus": "Original documentation-based practice scenario",
+    "evidenceStatus": "Official proposals reviewed; the example and proposed deterministic test were not executed for this card."
+  },
+  {
+    "id": "Q64",
+    "topic": "Swift",
+    "question": "An import screen has flags isBusy, isDone, and failed. An unexpected combination shows both a success banner and a failure message. How would you model the screen?",
+    "answer": "If the three states are mutually exclusive, represent them with a single enum: idle, importing, finished with a receipt, or failed with an error. Associate data with the cases that need it, then switch over the state when rendering. If progress can coexist with another state, model that explicitly rather than hiding it inside contradictory flags. Keep unrelated UI choices separate.",
+    "followUp": "How would you represent a refresh that keeps the previous results visible while work is in progress?",
+    "sources": [
+      {
+        "label": "Swift Language Guide: Enumerations",
+        "url": "https://raw.githubusercontent.com/swiftlang/swift-book/main/TSPL.docc/LanguageGuide/Enumerations.md"
+      }
+    ],
+    "originStatus": "Original documentation-based practice scenario",
+    "evidenceStatus": "Language guide reviewed; no compiler or UI execution for this scenario."
+  },
+  {
+    "id": "Q139",
+    "topic": "Swift",
+    "question": "A settings form uses a custom wrapper that normalizes a numeric limit. Why might the property and its $-prefixed expression expose different types?",
+    "answer": "The property uses the wrapper's wrappedValue, while the compiler synthesizes a separate projection when the wrapper provides projectedValue. The underlying wrapper is separate backing storage. The projected type is whatever the wrapper exposes; it is not automatically a SwiftUI Binding. In a numeric wrapper I would first decide how invalid initialization and assignment should behave, then expose a projection only if clients genuinely need it.",
+    "followUp": "What tests would establish that both construction and subsequent assignment enforce the same bounds?",
+    "sources": [
+      {
+        "label": "Swift Evolution SE-0258: Property wrappers",
+        "url": "https://github.com/swiftlang/swift-evolution/blob/main/proposals/0258-property-wrappers.md"
+      }
+    ],
+    "originStatus": "Original documentation-based practice scenario",
+    "evidenceStatus": "Implemented language proposal reviewed; no custom wrapper implementation or test was run."
+  },
+  {
+    "id": "Q140",
+    "topic": "Concurrency",
+    "question": "An app stores static let shared = UploadRegistry(), and UploadRegistry is a class with a mutable dictionary. Why can Swift 6 still reject access from concurrent tasks?",
+    "answer": "The reference is constant, but the object it points to can change. Static storage is accessible from multiple isolation domains, so concurrent mutation needs a defined owner or synchronization. Use an actor for the registry, or isolate it to a global actor if that matches the registry's real lifetime and work. A lock-based alternative must protect all access and compound operations. Do not silence the diagnostic just because the binding is let.",
+    "followUp": "If two tasks need to claim the same upload ID, how would you make the check and insertion one atomic operation?",
+    "sources": [
+      {
+        "label": "Swift compiler diagnostics: Unsafe mutable global and static variables",
+        "url": "https://docs.swift.org/main/documentation/diagnostics/mutable-global-variable/"
+      },
+      {
+        "label": "Swift Evolution SE-0306: Actors",
+        "url": "https://github.com/swiftlang/swift-evolution/blob/main/proposals/0306-actors.md"
+      }
+    ],
+    "originStatus": "Original documentation-based practice scenario",
+    "evidenceStatus": "Official diagnostic and actor proposal reviewed; the specific singleton was not compiled."
+  },
+  {
+    "id": "Q141",
+    "topic": "Concurrency",
+    "question": "A document app exports a variable number of previews, but only two should be processed at once. How can structured concurrency enforce that limit without creating one task per document upfront?",
+    "answer": "Start up to two children in a task group. For each collected completion, schedule another unstarted item if any remain and the operation has not been cancelled. The parent owns scheduling and collects each returned value, rather than having children mutate a shared array. Include the input identity in output so completion order does not change the logical order. Decide whether failures abort the batch or are individual outcomes. Cancelled children must cooperate before the group can fully exit.",
+    "followUp": "How would you measure maximum simultaneous work and verify cancellation stops scheduling replacement children?",
+    "sources": [
+      {
+        "label": "Apple: TaskGroup",
+        "url": "https://developer.apple.com/documentation/swift/taskgroup"
+      },
+      {
+        "label": "Swift Evolution SE-0304: Structured concurrency",
+        "url": "https://github.com/swiftlang/swift-evolution/blob/main/proposals/0304-structured-concurrency.md"
+      }
+    ],
+    "originStatus": "Original documentation-based practice scenario",
+    "evidenceStatus": "Official API and structured-concurrency proposal reviewed; this scheduling algorithm has not been run."
+  },
+  {
+    "id": "Q142",
+    "topic": "AI",
+    "question": "A meeting-note assistant improves its average summary rating after a prompt change, but sometimes writes down deadlines that were never mentioned. Would you release the change?",
+    "answer": "Not on the average rating alone. I would use representative fixed inputs and score distinct properties: supported facts, important facts retained, ungrounded claims and output validity. Treat inventing deadlines as a separate release-blocking failure under the product contract. Compare the old and new configurations on the same held-out inputs, record the configuration and evaluate again after future changes. Keep nondeterministic samples and human reviews distinct from exact validation checks.",
+    "followUp": "What would you include in the dataset to distinguish a missing deadline from an explicitly uncertain one?",
+    "sources": [
+      {
+        "label": "OpenAI: Evaluation best practices",
+        "url": "https://platform.openai.com/docs/guides/evaluation-best-practices"
+      }
+    ],
+    "originStatus": "Original documentation-based practice scenario",
+    "evidenceStatus": "Official evaluation guidance reviewed; metrics and release rule are proposed for the fictional assistant, not measured results."
+  },
+  {
+    "id": "Q143",
+    "topic": "AI",
+    "question": "An offline reference app retrieves documents using both keyword search and embeddings. Should it always combine both ranked lists before sending context to a model?",
+    "answer": "No. Different retrieval methods work well on different queries, and blending can introduce irrelevant passages. Establish separate lexical and semantic baselines with representative labeled queries, then test fusion on the same held-out set. Measure relevance at the chosen cutoff as well as latency and resource cost, and check exact identifiers and paraphrases separately. Tune rankings without using the final evaluation set. A reranker earns its place only if the quality improvement is worth its cost.",
+    "followUp": "How would you design a query subset where numeric product codes matter more than semantic similarity?",
+    "sources": [
+      {
+        "label": "BEIR: Retrieval benchmark paper",
+        "url": "https://arxiv.org/abs/2104.08663"
+      }
+    ],
+    "originStatus": "Original documentation-based practice scenario",
+    "evidenceStatus": "Primary retrieval benchmark reviewed; recommendations are an experimental design, not measurements on mobile hardware."
+  },
+  {
+    "id": "Q144",
+    "topic": "iOS",
+    "question": "A local SwiftData notebook has existing files in two released schema versions. The next release adds a relationship and changes how older records are identified. What would you verify before shipping?",
+    "answer": "Keep the released schemas represented as versions and define the ordered migration path. Choose lightweight stages only for changes the framework supports automatically; use a custom stage when data must be transformed. Prepare real fixture stores from each supported released version, open copies with the new container, verify identities, relationships and readable content, then reopen after saving. Test failure recovery and preserve the original data rather than treating a migration error as permission to delete the store.",
+    "followUp": "How would you test a skipped release and prove that recovery never replaces the original database with an empty one?",
+    "sources": [
+      {
+        "label": "Apple: Model your schema with SwiftData (WWDC23)",
+        "url": "https://developer.apple.com/videos/play/wwdc2023/10195/"
+      },
+      {
+        "label": "Apple: SchemaMigrationPlan",
+        "url": "https://developer.apple.com/documentation/swiftdata/schemamigrationplan"
+      }
+    ],
+    "originStatus": "Original documentation-based practice scenario",
+    "evidenceStatus": "Official schema migration documentation and session reviewed; no store migration was executed for this card."
   }
 ]

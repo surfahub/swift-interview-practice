@@ -1,6 +1,6 @@
 # Interview Practice · Swift & Apple Platforms
 
-An independent, static educational practice interface for Swift and Apple-platform engineering interviews. This is **not a collection of actual employer interview questions**. This first release contains 18 independently written, primary-source-reviewed practice cards (Q119–Q136). The IDs are intentionally stable; future editions can add other reviewed cards without renumbering.
+An independent, static educational practice interface for Swift and Apple-platform engineering interviews. This is **not a collection of actual employer interview questions**. This edition contains 27 independently written, primary-source-reviewed practice cards, including nine added on December 30, 2026. The IDs are intentionally stable; future editions can add other reviewed cards without renumbering.
 
 **Try the live practice site:** [Swift Interview Practice](https://surfahub.github.io/swift-interview-practice/)
 
@@ -23,7 +23,7 @@ npm test
 npm run check:publish
 ```
 
-The first checks schema, pure functions, and simulated DOM interactions. The second rejects the initial synthetic fixtures and requires at least 18 non-mock sourced cards. The current 18-card deck passes this gate. It cannot establish copyright permission or factual accuracy; conduct a separate review.
+The first checks schema, pure functions, and simulated DOM interactions. The second rejects the initial synthetic fixtures and requires at least 18 non-mock sourced cards. The current 27-card deck passes this gate. It cannot establish copyright permission or factual accuracy; conduct a separate review.
 
 ## GitHub Pages deployment
 
@@ -33,4 +33,4 @@ Portfolio project curated for Vladislav Tugolukov with AI-assisted drafting and 
 
 ## Verification
 
-Six Node tests passed (five pure-function checks plus one simulated DOM entry-point interaction contract, not a browser or visual test); the 18-card publication integrity gate passed. GitHub Pages deployment succeeded. Desktop Chrome smoke verification on December 29, 2026 loaded all 18 cards, revealed the first reference answer, concealed the next card’s answer, filtered four macOS cards, opened Browse mode, cleared filters, and returned to Practice. Mobile viewport and assistive-technology interaction tests have not been performed.
+Six Node tests passed (five pure-function checks plus one simulated DOM entry-point interaction contract, not a browser or visual test); the 27-card publication integrity gate passed. The nine new cards are documentation-reviewed design and language examples, not new Swift runtime tests. The first edition's GitHub Pages deployment succeeded. Desktop Chrome smoke verification on December 29, 2026 loaded all 18 cards, revealed the first reference answer, concealed the next card’s answer, filtered four macOS cards, opened Browse mode, cleared filters, and returned to Practice. Mobile viewport and assistive-technology interaction tests have not been performed.
