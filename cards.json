@@ -487,5 +487,149 @@
     ],
     "originStatus": "Original documentation-based practice scenario",
     "evidenceStatus": "Official schema migration documentation and session reviewed; no store migration was executed for this card."
+  },
+  {
+    "id": "Q145",
+    "topic": "Swift",
+    "question": "A vendor ships a prebuilt Swift graphics framework. A client uses a newer compiler, and the vendor wants to update the framework without recompiling already shipped clients. Which compatibility concerns are different?",
+    "answer": "ABI stability concerns the binary calling and runtime contract. Module stability lets a compiler consume a module interface produced by a different supported compiler version, rather than requiring the same serialized compiler-specific module format. Library evolution support addresses compatible changes to separately distributed framework binaries. For a framework built and updated independently of clients, enable BUILD_LIBRARY_FOR_DISTRIBUTION from its first release and test the actual old-client/new-framework combination. These mechanisms do not make every API change safe.",
+    "followUp": "What kinds of source or binary incompatible changes would you still prohibit in the public API?",
+    "sources": [
+      {
+        "label": "Swift.org: Library Evolution in Swift",
+        "url": "https://www.swift.org/blog/library-evolution/"
+      }
+    ],
+    "originStatus": "Original documentation-based practice scenario",
+    "evidenceStatus": "Primary references independently reviewed on December 31, 2026; design reasoning only, no new SDK/compiler or runtime execution."
+  },
+  {
+    "id": "Q146",
+    "topic": "iOS",
+    "question": "A background Core Data import saves a new CatalogItem. A view controller needs to display the corresponding object. Why is returning the imported NSManagedObject directly unsafe?",
+    "answer": "A managed object is tied to its context's queue, not to the task or callback that happens to hold a reference. Pass a suitable NSManagedObjectID or an immutable value snapshot instead. Ensure the insert reaches the persistent store and the ID is permanent before another context resolves it; obtaining a permanent ID alone does not save the insert. Resolve on the view context's queue, for example with existingObject(with:), and handle missing/deleted records. Use context.perform or performAndWait as appropriate for private-queue work. An actor or @MainActor wrapper alone does not change Core Data's own context queue rules.",
+    "followUp": "How would you test a record being deleted between the import and the UI fetch?",
+    "sources": [
+      {
+        "label": "Apple: Using Core Data in the background",
+        "url": "https://developer.apple.com/documentation/coredata/using-core-data-in-the-background"
+      },
+      {
+        "label": "Apple: NSManagedObjectID",
+        "url": "https://developer.apple.com/documentation/coredata/nsmanagedobjectid"
+      },
+      {
+        "label": "Apple: obtainPermanentIDs(for:)",
+        "url": "https://developer.apple.com/documentation/coredata/nsmanagedobjectcontext/obtainpermanentids(for:)"
+      },
+      {
+        "label": "Apple: existingObject(with:)",
+        "url": "https://developer.apple.com/documentation/coredata/nsmanagedobjectcontext/existingobject(with:)"
+      }
+    ],
+    "originStatus": "Original documentation-based practice scenario",
+    "evidenceStatus": "Primary references independently reviewed on December 31, 2026; design reasoning only, no new SDK/compiler or runtime execution."
+  },
+  {
+    "id": "Q147",
+    "topic": "Concurrency",
+    "question": "A selection model owns UI state on MainActor. A shared framework requires a synchronous nonisolated matching method, and the implementation reads that UI state. When might an isolated conformance be the right fix?",
+    "answer": "A nonisolated requirement normally must be callable outside the main actor; reading actor-isolated state there violates that contract. Swift 6.2 allows a global-actor-isolated conformance for suitable protocols, such as declaring a type's conformance as @MainActor Equatable when equality reads main-actor state. The conformance may then only be used within that isolation domain. If a shared consumer genuinely requires the conformance off actor, use a value snapshot or redesign the contract instead. Check the module's default isolation and conformance inference settings; do not silence isolation diagnostics with an unchecked assertion.",
+    "followUp": "Would a generic function running off the main actor be able to use that isolated conformance?",
+    "sources": [
+      {
+        "label": "Swift Evolution SE-0470: Global-actor isolated conformances",
+        "url": "https://raw.githubusercontent.com/swiftlang/swift-evolution/main/proposals/0470-isolated-conformances.md"
+      },
+      {
+        "label": "Swift Evolution SE-0466: Default isolation",
+        "url": "https://raw.githubusercontent.com/swiftlang/swift-evolution/main/proposals/0466-control-default-actor-isolation.md"
+      }
+    ],
+    "originStatus": "Original documentation-based practice scenario",
+    "evidenceStatus": "Primary references independently reviewed on December 31, 2026; design reasoning only, no new SDK/compiler or runtime execution."
+  },
+  {
+    "id": "Q148",
+    "topic": "SwiftUI",
+    "question": "A drawing app has two windows. A second window stays active after the first window becomes inactive. Why might observing scenePhase at App level be wrong for pausing the first window's preview updates?",
+    "answer": "A View reads the phase of its containing scene; App reads an aggregate across its scenes. With one still active, the aggregate can remain active even when the first scene is no longer active. Put per-window preview state and its pause/resume logic at the scene level. Reserve the aggregate for app-wide policies, and do not equate scene phase with guaranteed process termination or execution time.",
+    "followUp": "How would you prevent two scenes from both starting the same app-wide synchronization job?",
+    "sources": [
+      {
+        "label": "Apple: ScenePhase",
+        "url": "https://developer.apple.com/documentation/swiftui/scenephase"
+      }
+    ],
+    "originStatus": "Original documentation-based practice scenario",
+    "evidenceStatus": "Primary references independently reviewed on December 31, 2026; design reasoning only, no new SDK/compiler or runtime execution."
+  },
+  {
+    "id": "Q149",
+    "topic": "Concurrency",
+    "question": "A live document-analysis sequence should emit successful document results even if one individual document is malformed. The producer currently finishes its AsyncThrowingStream with that document's error. What should change?",
+    "answer": "A thrown next() error terminates iteration; finishing an AsyncThrowingStream with an error is terminal for that stream. For a recoverable per-document failure, represent the outcome as an element (such as Result<Analysis, DocumentError>) and yield it, then keep producing subsequent elements. Reserve terminal failure for a condition that makes the entire producer unusable. Handle cancellation and termination separately so the producer stops and its resources are released. Catching an error outside a for try await loop does not resume that iterator.",
+    "followUp": "How would you prove that a successful element after an individual failure is actually delivered?",
+    "sources": [
+      {
+        "label": "Apple: AsyncThrowingStream",
+        "url": "https://developer.apple.com/documentation/swift/asyncthrowingstream"
+      },
+      {
+        "label": "Swift Evolution SE-0298: Async sequences",
+        "url": "https://raw.githubusercontent.com/swiftlang/swift-evolution/main/proposals/0298-asyncsequence.md"
+      }
+    ],
+    "originStatus": "Original documentation-based practice scenario",
+    "evidenceStatus": "Primary references independently reviewed on December 31, 2026; design reasoning only, no new SDK/compiler or runtime execution."
+  },
+  {
+    "id": "Q150",
+    "topic": "Concurrency",
+    "question": "A local media browser loads metadata, a waveform, and an artwork image. Only the waveform needs the metadata; the artwork can start independently. How can structured concurrency express that dependency without waiting unnecessarily?",
+    "answer": "Start metadata and artwork operations as separate async let children. Await the metadata result when waveform generation needs it, then start the dependent waveform work. Do not await artwork merely to begin waveform generation; join it when composing the final UI model. An async let child cannot outlive its lexical scope; an unused child is canceled and awaited on exit. Arrange error and cancellation policy explicitly, including whether artwork failure is independent from metadata failure. The scheduler is not a guarantee that the independent work runs on a dedicated thread.",
+    "followUp": "If an error occurs in metadata before artwork completes, what should happen to the structured child and why?",
+    "sources": [
+      {
+        "label": "Swift Evolution SE-0317: async let bindings",
+        "url": "https://raw.githubusercontent.com/swiftlang/swift-evolution/main/proposals/0317-async-let.md"
+      }
+    ],
+    "originStatus": "Original documentation-based practice scenario",
+    "evidenceStatus": "Primary references independently reviewed on December 31, 2026; design reasoning only, no new SDK/compiler or runtime execution."
+  },
+  {
+    "id": "Q151",
+    "topic": "macOS",
+    "question": "In a Mac document editor, a menu command should affect whichever editing surface currently has keyboard focus. Why might wiring it directly to a specific view controller be the wrong design?",
+    "answer": "An AppKit action with a nil explicit target allows the framework to search for an eligible responder to the selector, starting at the current first responder. This makes a focused text field or canvas able to own a command without hardwiring the menu to one object. Use a distinct action selector and appropriate validation; inspect firstResponder and target(forAction:to:from:) when debugging. Action routing and raw key event delivery are different mechanisms, so do not infer the exact keyDown path solely from action dispatch.",
+    "followUp": "How would you check whether a menu command went to a nested text editor instead of the document canvas?",
+    "sources": [
+      {
+        "label": "Apple: NSResponder",
+        "url": "https://developer.apple.com/documentation/appkit/nsresponder"
+      },
+      {
+        "label": "Apple: NSApplication target(forAction:to:from:)",
+        "url": "https://developer.apple.com/documentation/appkit/nsapplication/target(foraction:to:from:)"
+      }
+    ],
+    "originStatus": "Original documentation-based practice scenario",
+    "evidenceStatus": "Primary references independently reviewed on December 31, 2026; design reasoning only, no new SDK/compiler or runtime execution."
+  },
+  {
+    "id": "Q152",
+    "topic": "SwiftData",
+    "question": "A main app and its widget read a shared SwiftData store from an app group. A new app version needs a schema migration. What would you do if the widget launches first?",
+    "answer": "Apple's SwiftData group lab recommends keeping the migration plan out of widget and extension containers, so the main app can own migration. Design the widget to tolerate a store that cannot be opened with the current schema: show an appropriate fallback and direct the user to launch the app, without deleting or silently rebuilding the shared data. The main app should complete its migration before consumers rely on the new schema. Test both process launch orders and failure/retry paths against real stores from released versions; a preview fixture is not evidence of cross-process safety.",
+    "followUp": "How would you communicate migration readiness and handle a widget opening while the main app is migrating?",
+    "sources": [
+      {
+        "label": "Apple WWDC26: SwiftData Group Lab",
+        "url": "https://developer.apple.com/videos/play/wwdc2026/8017/"
+      }
+    ],
+    "originStatus": "Original documentation-based practice scenario",
+    "evidenceStatus": "Primary references independently reviewed on December 31, 2026; design reasoning only, no new SDK/compiler or runtime execution."
   }
 ]
