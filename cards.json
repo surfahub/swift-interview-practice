@@ -631,5 +631,161 @@
     ],
     "originStatus": "Original documentation-based practice scenario",
     "evidenceStatus": "Primary references independently reviewed on December 31, 2026; design reasoning only, no new SDK/compiler or runtime execution."
+  },
+  {
+    "id": "Q153",
+    "topic": "Concurrency",
+    "question": "A panel owns a Task that reads a never-ending sequence of volume changes. The closure captures [weak self], then guard let self before entering the for await loop. Closing the panel never deinitializes it. Which lifetime did the guard change?",
+    "answer": "The weak capture is not the same as weak use throughout the task. Binding self strongly before the loop can retain the panel for the rest of that running scope. The panel holds the task handle, and the running task can hold the panel. A finite task normally releases its closure when it completes; an indefinite observation may not complete. Give the observation an explicit owner and stop it at the appropriate lifecycle boundary. Capture the sequence or service independently, obtain self only within each iteration for the short UI update, and exit if it is gone. Ensure the sequence cooperates with cancellation; relying only on deinit to cancel a task that keeps the owner alive is circular.",
+    "followUp": "What if an awaited method itself retains the panel for a long period even though the binding was moved inside the loop?",
+    "sources": [
+      {
+        "label": "Swift: Task closure lifetime",
+        "url": "https://developer.apple.com/documentation/swift/task"
+      },
+      {
+        "label": "Swift: Task.cancel()",
+        "url": "https://developer.apple.com/documentation/swift/task/cancel()"
+      },
+      {
+        "label": "Swift Book: Automatic Reference Counting",
+        "url": "https://raw.githubusercontent.com/swiftlang/swift-book/main/TSPL.docc/LanguageGuide/AutomaticReferenceCounting.md"
+      }
+    ],
+    "originStatus": "Original documentation-based practice scenario",
+    "evidenceStatus": "Official ARC and Task lifetime/cancellation contracts reviewed. Original scenario is a design reasoning example, not newly executed."
+  },
+  {
+    "id": "Q154",
+    "topic": "Swift",
+    "question": "A document preview package must accept either a PDF renderer or an image renderer selected at runtime. How would storing any PreviewRenderer differ from making PreviewCoordinator generic over R: PreviewRenderer?",
+    "answer": "A generic coordinator has a particular renderer type R, selected when that instance/type is constructed. It preserves type relationships, so callers can rely on R's associated types and constraints. With an existential any PreviewRenderer, a value of any conforming concrete renderer can occupy the same stored property, which makes runtime replacement of different implementations possible when the property is mutable. The interface must expose the operations the coordinator actually needs; type relationships erased by the existential may need additional constraints or another design. A factory injecting a concrete renderer is also a sound choice if runtime substitution is unnecessary. Do not choose a generic solely on the assumption it is always faster; measure if dispatch cost matters.",
+    "followUp": "How would you restrict the protocol so that every renderer produces the same application-level Preview value?",
+    "sources": [
+      {
+        "label": "Swift Book: Opaque and Boxed Protocol Types",
+        "url": "https://raw.githubusercontent.com/swiftlang/swift-book/main/TSPL.docc/LanguageGuide/OpaqueTypes.md"
+      }
+    ],
+    "originStatus": "Original documentation-based practice scenario",
+    "evidenceStatus": "Official Swift language guide reviewed. Original type-design scenario not compiled or benchmarked."
+  },
+  {
+    "id": "Q155",
+    "topic": "Networking",
+    "question": "A file preview takes two seconds to appear. The network task reports a 250 ms transaction and a short transfer, but the user still waits. How would you locate the remaining delay?",
+    "answer": "I would measure the complete user-visible operation and the network task separately. URLSessionTaskMetrics provides the task interval and per-request/response transactions, including redirects. Individual transaction metrics can expose DNS, connection, TLS, request, response timing, fetch type and protocol when available. Missing timestamps are not necessarily zero duration, for example when a connection is reused or a phase failed. A short transaction does not explain work outside URLSession. I would instrument decoding, thumbnail generation, main-actor state changes and rendering, then correlate them with the network metrics. A long interval before the first response byte may include transport and server time, so server traces are needed before assigning responsibility.",
+    "followUp": "How would a connection reused from an earlier task or a cached URL response change your interpretation?",
+    "sources": [
+      {
+        "label": "Apple: URLSessionTaskMetrics",
+        "url": "https://developer.apple.com/documentation/foundation/urlsessiontaskmetrics"
+      },
+      {
+        "label": "Apple: URLSessionTaskTransactionMetrics",
+        "url": "https://developer.apple.com/documentation/foundation/urlsessiontasktransactionmetrics"
+      },
+      {
+        "label": "Apple: URLSession task metrics delegate",
+        "url": "https://developer.apple.com/documentation/foundation/urlsessiontaskdelegate/urlsession(_:task:didfinishcollecting:)"
+      }
+    ],
+    "originStatus": "Original documentation-based practice scenario",
+    "evidenceStatus": "Official task/transaction metrics and delegate documentation reviewed. Times are fictional; no network trace or measurement performed."
+  },
+  {
+    "id": "Q156",
+    "topic": "Concurrency",
+    "question": "A photo library refresh needs its collection index, but decorative color thumbnails are optional. In a throwing task group, one thumbnail request fails. How do you preserve useful results without suppressing required failures or cancellation?",
+    "answer": "Decide the error policy by operation before starting the group. Let a failed required index operation throw. An optional thumbnail child can return an explicit result such as unavailable(id, reason) for a recoverable thumbnail error, rather than making that error leave the group body. Do not turn cancellation into a normal thumbnail failure: propagate cancellation where appropriate, and check it before publishing partial results. A throwing child does not immediately cancel its siblings on its own; when an error is propagated out of the group body, the group cancels remaining children. The structured scope still waits for them to complete cooperatively. Collect outcomes keyed by ID rather than relying on completion order.",
+    "followUp": "If the index succeeds but two optional operations time out, which UI state and retry behavior would you expose?",
+    "sources": [
+      {
+        "label": "Swift: withThrowingTaskGroup",
+        "url": "https://developer.apple.com/documentation/swift/withthrowingtaskgroup(of:returning:isolation:body:)"
+      },
+      {
+        "label": "Swift: ThrowingTaskGroup.next()",
+        "url": "https://developer.apple.com/documentation/swift/throwingtaskgroup/next()"
+      },
+      {
+        "label": "Swift: Task.cancel()",
+        "url": "https://developer.apple.com/documentation/swift/task/cancel()"
+      }
+    ],
+    "originStatus": "Original documentation-based practice scenario",
+    "evidenceStatus": "Official group error propagation and cooperative cancellation rules reviewed. The photo scenario is original; no Swift task-group test was run."
+  },
+  {
+    "id": "Q157",
+    "topic": "Swift",
+    "question": "A shared Swift target offers one implementation for native macOS and another for iPhone, and the Mac implementation needs a new macOS-only API while still supporting older Macs. Can a single #if os(macOS) solve both problems?",
+    "answer": "It selects which code is compiled for a platform, not the running OS version. Put the platform-specific implementation behind #if os(macOS); use if #available(macOS 27, *) (substituting the actual API's introduction version) within it to choose the new API or an older-compatible implementation. The compiler uses the availability check to validate the guarded API calls. Catalyst is a separate target environment, so if it needs special behavior use #if targetEnvironment(macCatalyst) in the appropriate platform branch. The SDK must actually contain the symbol; an availability check cannot teach an older compiler about an unknown declaration.",
+    "followUp": "What test matrix would distinguish running an older native macOS binary from building the Mac Catalyst variant?",
+    "sources": [
+      {
+        "label": "Swift Book: Statements, conditional compilation and availability",
+        "url": "https://raw.githubusercontent.com/swiftlang/swift-book/main/TSPL.docc/ReferenceManual/Statements.md"
+      }
+    ],
+    "originStatus": "Original documentation-based practice scenario",
+    "evidenceStatus": "Official Swift conditional compilation and runtime availability rules reviewed. No app was built against multiple SDKs."
+  },
+  {
+    "id": "Q158",
+    "topic": "Testing",
+    "question": "During an incremental XCTest-to-Swift-Testing migration, a helper still calls XCTFail. A new @Test uses the helper and reports a warning instead of a failure. How can that happen in Swift 6.4?",
+    "answer": "Swift 6.4 documents multiple interoperability modes for assertions crossing test frameworks. In limited mode, issues from XCTest in Swift Testing are warnings, whereas Swift Testing issues inside XCTest retain their original severity. Complete mode preserves severity in both directions. None ignores cross-library issues; strict reports a cross-library XCTest issue with fatalError. For packages, the documented default before a 6.4 toolchain is none; on 6.4+ it is limited for an older swift-tools-version and complete for 6.4+. Set SWIFT_TESTING_XCTEST_INTEROP_MODE deliberately for the runner, audit shared helpers, and verify that an intentionally failing assertion actually fails the migrated test. Don't assume a green result proves the helper checked the intended contract.",
+    "followUp": "How would you incrementally replace the legacy helper's assertions without making a regression test silently pass?",
+    "sources": [
+      {
+        "label": "Apple: Migrating a test from XCTest",
+        "url": "https://developer.apple.com/documentation/testing/migratingfromxctest"
+      }
+    ],
+    "originStatus": "Original documentation-based practice scenario",
+    "evidenceStatus": "Current Apple Swift Testing interoperability modes and default table reviewed. No cross-framework test executed."
+  },
+  {
+    "id": "Q159",
+    "topic": "AI",
+    "question": "A field inspection app supports device-only processing of a photograph and a short text description. A teammate says Foundation Models can accept any image or video on every supported OS. What would you check?",
+    "answer": "Image input is a capability, not a universal property of a language-model API. Apple's 2026 updates document enhanced image analysis in the iOS/macOS 27 generation; the LanguageModel protocol exposes capabilities, and unsupported capability requests can throw. Apple's WWDC26 group lab distinguishes supported still-image input from built-in video input and describes both on-device and Private Cloud Compute models. Check the API availability, model availability and model's vision capability, and choose the device-only model explicitly to honor the privacy contract. On unsupported systems, use a local deterministic Vision-based extraction where appropriate or expose a manual entry fallback. Do not silently switch to a cloud model; also validate the returned observations against the application's expected schema and actual image evidence.",
+    "followUp": "What image-specific evaluations and local-only failure cases would be required before you ship?",
+    "sources": [
+      {
+        "label": "Apple: Foundation Models updates",
+        "url": "https://developer.apple.com/documentation/updates/foundationmodels"
+      },
+      {
+        "label": "Apple: LanguageModel.capabilities",
+        "url": "https://developer.apple.com/documentation/foundationmodels/languagemodel/capabilities"
+      },
+      {
+        "label": "Apple: WWDC26 Apple Intelligence Group Lab",
+        "url": "https://developer.apple.com/videos/play/wwdc2026/8011/"
+      }
+    ],
+    "originStatus": "Original documentation-based practice scenario",
+    "evidenceStatus": "Apple's current update, capabilities contract and June developer-lab explanation independently reviewed. No image inference or device test performed."
+  },
+  {
+    "id": "Q160",
+    "topic": "Engineering",
+    "question": "A Mac app target uses a generated constants file, which is produced by a script in a data-tools target. Clean builds sometimes fail, while incremental builds work. Why might adding a different scheme's target order only hide the problem?",
+    "answer": "The actual build dependency graph must express where the generated file comes from. Xcode can infer some dependencies from the products it links or embeds, but a custom generation dependency may need an explicit target dependency and declared script inputs/outputs. Fix the producer-to-consumer relationship so the build system schedules work in dependency order and can run unrelated tasks in parallel. Changing a scheme to serial/manual order may mask a missing edge without expressing the dependency. If the new edge creates a cycle, inspect the direction of dependence and break it, for example by placing the shared generated contract in a lower-level independent target. A clean build, incremental change of the generator input, and clean rebuild should test the behavior.",
+    "followUp": "How would you ensure that changing the generator input triggers regeneration, but unrelated source edits do not regenerate it unnecessarily?",
+    "sources": [
+      {
+        "label": "Apple: Configuring a new target",
+        "url": "https://developer.apple.com/documentation/xcode/configuring-a-new-target-in-your-project"
+      },
+      {
+        "label": "Apple: Improving incremental build speed",
+        "url": "https://developer.apple.com/documentation/xcode/improving-the-speed-of-incremental-builds"
+      }
+    ],
+    "originStatus": "Original documentation-based practice scenario",
+    "evidenceStatus": "Apple target dependency and script input/output guidance reviewed. Original build-system scenario, no Xcode build was performed."
   }
 ]
